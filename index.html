@@ -415,13 +415,14 @@ function renderDetail(m){
     const scoreStr=hasScore?`${sc.fullTime?.home??0} : ${sc.fullTime?.away??0}`:'— : —';
     const htStr=hasScore&&sc.halfTime?.home!=null?`(${sc.halfTime.home} : ${sc.halfTime.away})`:'';
 
-    // Определяем доступные вкладки
-    const tabs=[];
-    tabs.push({k:'events',n:'Обзор'});
-    if(ho.statistics||aw.statistics)tabs.push({k:'stats',n:'Стат.'});
-    if(ho.lineup?.length)tabs.push({k:'lineups',n:'Составы'});
-    tabs.push({k:'h2h',n:'H2H'});
-    tabs.push({k:'info',n:'Инфо'});
+    // ВСЕГДА показываем все вкладки
+    const tabs=[
+        {k:'events',n:'Обзор'},
+        {k:'stats',n:'Стат.'},
+        {k:'lineups',n:'Составы'},
+        {k:'h2h',n:'H2H'},
+        {k:'info',n:'Инфо'}
+    ];
 
     let h=`<div class="fi">
     <div class="md-back" onclick="backToList()">◀ Назад</div>
@@ -437,12 +438,16 @@ function renderDetail(m){
     $.innerHTML=h;
 }
 
+
 function switchDTab(t){
     S.detailTab=t;haptic();
-    document.querySelectorAll('.md-tab').forEach(b=>b.classList.remove('on'));
-    document.querySelectorAll('.md-tab').forEach(b=>{if(b.textContent.trim()==={events:'Обзор',stats:'Стат.',lineups:'Составы',h2h:'H2H',info:'Инфо'}[t])b.classList.add('on')});
+    document.querySelectorAll('.md-tab').forEach((b,i)=>{
+        const keys=['events','stats','lineups','h2h','info'];
+        b.classList.toggle('on', keys[i]===t);
+    });
     if(S.detailData)document.getElementById('dtContent').innerHTML=renderDTab(S.detailData);
 }
+
 
 function renderDTab(m){
     switch(S.detailTab){
