@@ -390,18 +390,44 @@ function chgMd(d){const n=S.md+d;if(n<1)return;S.md=n;haptic();loadMatches()}
 // ========================
 async function openMatch(id){
     S.detailMatch=id;S.detailTab='events';haptic();
+    showLoad();
     
-    // Запрашиваем с заголовками для раскрытия всех данных
-    const data=await apif(`/matches/${id}`, {
-        'X-Unfold-Lineups': 'true',
-        'X-Unfold-Goals': 'true',
-        'X-Unfold-Bookings': 'true',
-        'X-Unfold-Subs': 'true'
-    });
-    if(!data)return;
+    // Для деталей матча ВСЕГДА пробуем напрямую (без прокси),
+    // чтобы кастомные заголовки X-Unfold-* дошли до API
+    const headers={
+        'X-Auth-Token':S.key,
+        'X-Unfold-Lineups':'true',
+        'X-Unfold-Goals':'true',
+        'X-Unfold-Bookings':'true',
+        'X-Unfold-Subs':'true'
+    };
+    
+    const urls=[
+        `${API}/matches/${id}`,
+        `${PX[1]}${API}/matches/${id}`
+    ];
+    
+    let data=null;
+    for(const url of urls){
+        try{
+            const r=await fetch(url,{headers});
+            if(!r.ok)continue;
+            data=await r.json();
+            // Проверяем что составы реально пришли
+            if(data.homeTeam?.lineup?.length || data.homeTeam?.statistics){
+                break; // Данные полные, отлично
+            }
+            // Если данных нет — пробуем следующий URL
+        }catch(e){continue}
+    }
+    
+    if(!data){showErr('Не удалось загрузить матч');return}
+    
     S.detailData=data;
+    S.cache[`/matches/${id}_full`]={d:data,t:Date.now()};
     renderDetail(data);
 }
+
 
 function renderDetail(m){
     const ho=m.homeTeam,aw=m.awayTeam,sc=m.score;
